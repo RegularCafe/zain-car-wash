@@ -21,7 +21,7 @@ const code=!owner&&/^[a-f0-9]{32}$/.exec(new URLSearchParams(location.search).ge
 if(!apple){const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l)}
 const steps=apple?['Tap <b>Share</b>, the square with an arrow','Tap <b>Add to Home Screen</b>','Tap <b>Add</b>']:['Tap <b>⋮</b> at the top right','Tap <b>Add to Home screen</b>','Tap <b>Add</b> or <b>Install</b>']
 el('how').innerHTML=steps.map(t=>'<li>'+t+'</li>').join('')
-let frame,late,used=false,talk,talkTo
+let frame,late,tried,triedAt=0,used=false,talk,talkTo
 function open(){
  el('steps').hidden=true;el('state').hidden=false;el('again').hidden=true;el('state').textContent=navigator.onLine?'Opening…':'No internet. This opens by itself when it is back.'
  if(!/^[a-f0-9]{64}$/.test(get('key')||''))set('key',hex(32))
@@ -51,6 +51,12 @@ addEventListener('message',async e=>{
   if(d.op==='offered'&&apple&&!icon)history.replaceState(null,'','?m='+get('offer'))
   if(d.op==='file')value=await (await (await files()).match('../'+d.name))?.arrayBuffer()
   if(d.op==='keepFile')await (await files()).put('../'+d.name,new Response(d.value))
+  // An app left open asks if there is a newer one. Google can be slow to hand it out, so the same one is not tried again for a while.
+  if(d.op==='newer'||d.op==='renew'){
+   const now=(await (await fetch('../version.json?'+Date.now(),{cache:'no-store'})).json())['admin']
+   value=/^[0-9a-f]{12}$/.test(now)&&now!==d.name&&!(now===tried&&Date.now()-triedAt<1800000)
+   if(value&&d.op==='renew'&&e.source&&inside(e.source)){tried=now;triedAt=Date.now();return open()}
+  }
   if(d.op==='forget')await caches.delete('zain-reader-1')
  }catch{}
  e.source.postMessage({zain:d.zain,value},e.origin)
