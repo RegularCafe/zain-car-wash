@@ -9,6 +9,6 @@ img{width:112px;border-radius:26px;box-shadow:0 14px 30px -12px #0a5358}h1{margi
 a.small{background:none;color:#0a5358;font-size:18px;padding:12px;text-decoration:underline}p{margin:0;font-weight:600}ol{margin:14px 0 0;padding:18px 20px 18px 42px;max-width:300px;text-align:left;background:#fff;border-radius:18px}li{padding:4px 0}b{font-weight:650}</style></head>
 <body><img src="../icon-192.png" alt=""><h1>Zain Car Wash</h1><a id="go" href="https://script.google.com/macros/s/AKfycbwrOeXd5Kx2RkR8yjyhX21zgYtoA0xnJq0Bk335EJ9YM2DA0xBlFXMoZIhXSV4VNiKg/exec?authuser=0">Open the app</a><ol id="how"></ol>
 <script>
-go.href=to;history.replaceState(null,'','?open')   // the Home Screen keeps this address, which goes straight into the app
+history.replaceState(null,'','?open')   // the Home Screen keeps this address, which goes straight into the app
 how.innerHTML=(/iPhone|iPad|Macintosh/.test(navigator.userAgent)?['Tap <b>Share</b>, the square with an arrow','Tap <b>Add to Home Screen</b>','Tap <b>Add</b>']:['Tap <b>⋮</b> at the top right','Tap <b>Add to Home screen</b>','Tap <b>Add</b> or <b>Install</b>']).map(t=>'<li>'+t+'</li>').join('')
 </script></body></html>

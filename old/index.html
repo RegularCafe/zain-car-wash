@@ -1,20 +1,58 @@
 <!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>let to="https://script.google.com/macros/s/AKfycbxxa7F3jB_FOlX53WPTNewnHBDgaN_hPug8DISLYmr13mv1fMb1q9LE2EGOHY5iI3jK/exec?authuser=0"
-// The approval lives in this phone's own storage, never in the address: a shared link has to ask for itself.
-const shelf='zain-key-old',good=k=>/^[a-f0-9]{64}$/.test(k||'')
-let k;try{k=localStorage.getItem(shelf)}catch{}
-if(!good(k))k=[...crypto.getRandomValues(new Uint8Array(32))].map(n=>n.toString(16).padStart(2,'0')).join('')
-try{localStorage.setItem(shelf,k)}catch{}
-to+='#k='+k
-if(/[?&]open/.test(location.search))location.replace(to)</script>
 <title>Zain Old Location</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#dcebea">
-<meta name="apple-mobile-web-app-title" content="Zain Old"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="apple-touch-icon" sizes="180x180" href="../icon-180.png"><link rel="icon" sizes="192x192" href="../icon-192.png"><link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="Zain Old"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" sizes="180x180" href="../icon-180.png"><link rel="icon" sizes="192x192" href="../icon-192.png">
 <style>body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;box-sizing:border-box;background:#dcebea;color:#0f3338;font:500 19px/1.4 system-ui;text-align:center}
-img{width:112px;border-radius:26px;box-shadow:0 14px 30px -12px #0a5358}h1{margin:4px 0 8px;font-size:29px}a{box-sizing:border-box;width:min(320px,82vw);padding:19px;border-radius:18px;background:#0a5358;color:#fff;font-size:21px;font-weight:600;text-decoration:none}
-a.small{background:none;color:#0a5358;font-size:18px;padding:12px;text-decoration:underline}p{margin:0;font-weight:600}ol{margin:14px 0 0;padding:18px 20px 18px 42px;max-width:300px;text-align:left;background:#fff;border-radius:18px}li{padding:4px 0}b{font-weight:650}</style></head>
-<body><img src="../icon-192.png" alt=""><h1>Zain Old Location</h1><ol id="how"></ol><p>Then open Zain from the new icon.</p><a id="go" class="small" href="https://script.google.com/macros/s/AKfycbxxa7F3jB_FOlX53WPTNewnHBDgaN_hPug8DISLYmr13mv1fMb1q9LE2EGOHY5iI3jK/exec?authuser=0">Open without the icon</a>
+img{width:112px;border-radius:26px;box-shadow:0 14px 30px -12px #0a5358}h1{margin:4px 0 0;font-size:29px}p{margin:0;font-weight:600}
+button{font:600 18px system-ui;color:#0a5358;background:none;border:0;padding:12px;text-decoration:underline}ol{margin:8px 0 0;padding:18px 20px 18px 42px;max-width:300px;text-align:left;background:#fff;border-radius:18px}li{padding:4px 0}b{font-weight:650}[hidden]{display:none!important}
+#app{position:fixed;left:env(safe-area-inset-left);top:env(safe-area-inset-top);width:calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));height:calc(100% - env(safe-area-inset-top));border:0;background:#dcebea;visibility:hidden}#app.on{visibility:visible}</style></head>
+<body><img src="../icon-192.png" alt=""><h1>Zain Old Location</h1><p id="state" role="status" hidden>Opening…</p><button id="again" hidden>Try again</button><div id="steps"><ol id="how"></ol><p style="margin-top:14px">Then open Zain from the new icon.</p><button id="go">Open without the icon</button></div>
 <script>
-go.href=to;history.replaceState(null,'','?open')   // the Home Screen keeps this address, which goes straight into the app
-how.innerHTML=(/iPhone|iPad|Macintosh/.test(navigator.userAgent)?['Tap <b>Share</b>, the square with an arrow','Tap <b>Add to Home Screen</b>','Tap <b>Add</b>']:['Tap <b>⋮</b> at the top right','Tap <b>Add to Home screen</b>','Tap <b>Add</b> or <b>Install</b>']).map(t=>'<li>'+t+'</li>').join('')
+(()=>{
+// The app runs inside this page. This page keeps the phone's own key, because here the phone doesn't forget it.
+// The key is never in the address: a shared link has to ask the owner for itself.
+const APP='https://script.google.com/macros/s/AKfycbxxa7F3jB_FOlX53WPTNewnHBDgaN_hPug8DISLYmr13mv1fMb1q9LE2EGOHY5iI3jK/exec?authuser=0', el=id=>document.getElementById(id), hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,'0')).join('')
+const name=n=>'zain-'+n+'-old', get=n=>{try{return localStorage.getItem(name(n))}catch{return null}}, set=(n,v)=>{try{v==null?localStorage.removeItem(name(n)):localStorage.setItem(name(n),v)}catch{}}
+const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1
+const icon=!!navigator.standalone||matchMedia('(display-mode: standalone)').matches, size=[Math.min(screen.width,screen.height),Math.max(screen.width,screen.height),devicePixelRatio].join('x')
+const code=/^[a-f0-9]{32}$/.exec(new URLSearchParams(location.search).get('m')||'')?.[0]
+// An iPhone's icon keeps the address of the page it was made from. Other phones read it from the manifest.
+if(!apple){const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l)}
+const steps=apple?['Tap <b>Share</b>, the square with an arrow','Tap <b>Add to Home Screen</b>','Tap <b>Add</b>']:['Tap <b>⋮</b> at the top right','Tap <b>Add to Home screen</b>','Tap <b>Add</b> or <b>Install</b>']
+el('how').innerHTML=steps.map(t=>'<li>'+t+'</li>').join('')
+let frame,late
+function open(){
+ el('steps').hidden=true;el('state').hidden=false;el('again').hidden=true;el('state').textContent=navigator.onLine?'Opening…':'No internet. This opens by itself when it is back.'
+ if(!/^[a-f0-9]{64}$/.test(get('key')||''))set('key',hex(32))
+ const key=get('key')||hex(32),q=new URLSearchParams({k:key,s:size})
+ navigator.storage?.persist?.().catch(()=>{})
+ if(icon&&code&&get('taken')!==code)q.set('take',code)
+ if(apple&&!icon){if(!get('offer'))set('offer',hex(16));if(get('offer'))q.set('offer',get('offer'))}
+ history.replaceState(null,'',icon&&code?'?m='+code:'?open')
+ frame?.remove();frame=document.createElement('iframe');frame.id='app';frame.title='Zain Old Location';frame.allow='camera';frame.src=APP+'#'+q
+ document.body.append(frame)
+ frame.onload=()=>frame.classList.add('on')
+ clearTimeout(late);late=setTimeout(()=>{if(!frame.classList.contains('on')){el('state').textContent='Could not open Zain. Check your internet.';el('again').hidden=false}},20000)
+}
+// Only the app inside this page may ask for something to be kept.
+const inside=w=>{for(let i=0;w&&i<5;i++){if(w===frame?.contentWindow)return true;if(w===w.parent)return false;w=w.parent}return false}
+const files=()=>caches.open('zain-reader-1')
+addEventListener('message',async e=>{
+ const d=e.data;if(!d||typeof d.zain!=='number'||!inside(e.source))return
+ let value=null
+ try{
+  if(d.op==='get'&&d.name==='unsent')value=get('unsent')
+  if(d.op==='set'&&d.name==='unsent')set('unsent',d.value)
+  if(d.op==='taken')set('taken',code)
+  if(d.op==='offered'&&apple&&!icon)history.replaceState(null,'','?m='+get('offer'))
+  if(d.op==='file')value=await (await (await files()).match('../'+d.name))?.arrayBuffer()
+  if(d.op==='keepFile')await (await files()).put('../'+d.name,new Response(d.value))
+  if(d.op==='forget')await caches.delete('zain-reader-1')
+ }catch{}
+ e.source.postMessage({zain:d.zain,value},e.origin)
+})
+el('go').onclick=el('again').onclick=open
+addEventListener('online',()=>{if(frame&&!frame.classList.contains('on'))open()})
+if(icon||/[?&](open|m=)/.test(location.search))open()
+})()
 </script></body></html>
