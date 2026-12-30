@@ -15,19 +15,21 @@ const APP='https://script.google.com/macros/s/AKfycbxxa7F3jB_FOlX53WPTNewnHBDgaN
 const name=n=>'zain-'+n+'-old', get=n=>{try{return localStorage.getItem(name(n))}catch{return null}}, set=(n,v)=>{try{v==null?localStorage.removeItem(name(n)):localStorage.setItem(name(n),v)}catch{}}
 const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1
 const icon=!!navigator.standalone||matchMedia('(display-mode: standalone)').matches, size=[Math.min(screen.width,screen.height),Math.max(screen.width,screen.height),devicePixelRatio].join('x')
-const code=/^[a-f0-9]{32}$/.exec(new URLSearchParams(location.search).get('m')||'')?.[0]
+const owner='old'==='admin', pass=owner&&/^#t=([a-f0-9]{64})$/.exec(location.hash)?.[1]
+const code=!owner&&/^[a-f0-9]{32}$/.exec(new URLSearchParams(location.search).get('m')||'')?.[0]
 // An iPhone's icon keeps the address of the page it was made from. Other phones read it from the manifest.
 if(!apple){const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l)}
 const steps=apple?['Tap <b>Share</b>, the square with an arrow','Tap <b>Add to Home Screen</b>','Tap <b>Add</b>']:['Tap <b>⋮</b> at the top right','Tap <b>Add to Home screen</b>','Tap <b>Add</b> or <b>Install</b>']
 el('how').innerHTML=steps.map(t=>'<li>'+t+'</li>').join('')
-let frame,late
+let frame,late,used=false,talk,talkTo
 function open(){
  el('steps').hidden=true;el('state').hidden=false;el('again').hidden=true;el('state').textContent=navigator.onLine?'Opening…':'No internet. This opens by itself when it is back.'
  if(!/^[a-f0-9]{64}$/.test(get('key')||''))set('key',hex(32))
  const key=get('key')||hex(32),q=new URLSearchParams({k:key,s:size})
  navigator.storage?.persist?.().catch(()=>{})
+ if(pass&&!used){q.set('t',pass);used=true}
  if(icon&&code&&get('taken')!==code)q.set('take',code)
- if(apple&&!icon){if(!get('offer'))set('offer',hex(16));if(get('offer'))q.set('offer',get('offer'))}
+ if(!owner&&apple&&!icon){if(!get('offer'))set('offer',hex(16));if(get('offer'))q.set('offer',get('offer'))}
  history.replaceState(null,'',icon&&code?'?m='+code:'?open')
  frame?.remove();frame=document.createElement('iframe');frame.id='app';frame.title='Zain Old Location';frame.allow='camera';frame.src=APP+'#'+q
  document.body.append(frame)
@@ -39,8 +41,10 @@ const inside=w=>{for(let i=0;w&&i<5;i++){if(w===frame?.contentWindow)return true
 const files=()=>caches.open('zain-reader-1')
 addEventListener('message',async e=>{
  const d=e.data;if(!d||typeof d.zain!=='number'||!inside(e.source))return
- let value=null
+ let value=null;talk=e.source;talkTo=e.origin
  try{
+  if(owner&&d.op==='books')value=Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('book-phone')).map(k=>[k,localStorage.getItem(k)]))
+  if(owner&&d.op==='set'&&/^book-phone[\w-]*$/.test(d.name)){d.value==null?localStorage.removeItem(d.name):localStorage.setItem(d.name,d.value);value=true}
   if(d.op==='get'&&d.name==='unsent')value=get('unsent')
   if(d.op==='set'&&d.name==='unsent')set('unsent',d.value)
   if(d.op==='taken')set('taken',code)
@@ -53,6 +57,7 @@ addEventListener('message',async e=>{
 })
 el('go').onclick=el('again').onclick=open
 addEventListener('online',()=>{if(frame&&!frame.classList.contains('on'))open()})
-if(icon||/[?&](open|m=)/.test(location.search))open()
+if(owner)addEventListener('storage',e=>{if(/^book-phone/.test(e.key||''))talk?.postMessage({zain:'changed',name:e.key,value:e.newValue},talkTo)})
+if(icon||pass||/[?&](open|m=)/.test(location.search))open()
 })()
 </script></body></html>
