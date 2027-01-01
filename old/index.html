@@ -36,6 +36,13 @@ function open(){
  frame.onload=()=>frame.classList.add('on')
  clearTimeout(late);late=setTimeout(()=>{if(!frame.classList.contains('on')){el('state').textContent='Could not open Zain. Check your internet.';el('again').hidden=false}},20000)
 }
+// What kind of phone this is, in words. An iPhone never tells its exact model.
+async function device(){
+ const a=navigator.userAgent,v=/OS (\d+[_.]\d+)/.exec(a)?.[1].replace('_','.')
+ if(apple)return (/iPhone/.test(a)?'iPhone':'iPad')+(v&&/iPhone|iPad/.test(a)?', iOS '+v:'')
+ const model=await navigator.userAgentData?.getHighEntropyValues?.(['model']).then(x=>x.model,()=>'')
+ return /Android/.test(a)?'Android'+(model?', '+model:''):/Mac/.test(a)?'Mac':/Windows/.test(a)?'Windows computer':'Computer'
+}
 // Only the app inside this page may ask for something to be kept.
 const inside=w=>{for(let i=0;w&&i<5;i++){if(w===frame?.contentWindow)return true;if(w===w.parent)return false;w=w.parent}return false}
 const files=()=>caches.open('zain-reader-1')
@@ -45,8 +52,9 @@ addEventListener('message',async e=>{
  try{
   if(owner&&d.op==='books')value=Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('book-phone')).map(k=>[k,localStorage.getItem(k)]))
   if(owner&&d.op==='set'&&/^book-phone[\w-]*$/.test(d.name)){d.value==null?localStorage.removeItem(d.name):localStorage.setItem(d.name,d.value);value=true}
-  if(d.op==='get'&&d.name==='unsent')value=get('unsent')
-  if(d.op==='set'&&d.name==='unsent')set('unsent',d.value)
+  if(d.op==='get'&&['unsent','trail'].includes(d.name))value=get(d.name)
+  if(d.op==='set'&&['unsent','trail'].includes(d.name))set(d.name,d.value)
+  if(d.op==='device')value=await device()
   if(d.op==='taken')set('taken',code)
   if(d.op==='offered'&&apple&&!icon)history.replaceState(null,'','?m='+get('offer'))
   if(d.op==='file')value=await (await (await files()).match('../'+d.name))?.arrayBuffer()
